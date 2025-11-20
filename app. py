@@ -1,0 +1,169 @@
+import streamlit as st
+import random
+
+# --- 設定網頁配置與可愛風格 ---
+st.set_page_config(page_title="韓文麻糬小教室", page_icon="🐰", layout="centered")
+
+# 自定義 CSS 讓介面變可愛 (粉色系、圓角)
+st.markdown("""
+    <style>
+    .stApp {
+        background-color: #FFF0F5;
+    }
+    .stButton>button {
+        background-color: #FFB6C1;
+        color: white;
+        border-radius: 20px;
+        border: none;
+        font-size: 20px;
+        font-weight: bold;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+    }
+    .stButton>button:hover {
+        background-color: #FF69B4;
+        color: white;
+    }
+    .letter-card {
+        background-color: white;
+        padding: 20px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 3px 3px 10px rgba(0,0,0,0.05);
+        margin-bottom: 10px;
+        border: 2px solid #FFE4E1;
+    }
+    .big-font {
+        font-size: 50px;
+        font-weight: bold;
+        color: #333;
+    }
+    h1 {
+        color: #DB7093;
+        text-align: center;
+        font-family: 'Comic Sans MS', sans-serif;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+# --- 韓文資料庫 (字母, 羅馬拼音, 記憶口訣/單字, emoji) ---
+vowels = {
+    'ㅏ': {'rom': 'a', 'tip': '像一個人向右伸出手 (Ah!)', 'word': '아기 (A-gi / 嬰兒)', 'icon': '👶'},
+    'ㅑ': {'rom': 'ya', 'tip': '兩隻手向右伸 (Ya!)', 'word': '야구 (Ya-gu / 棒球)', 'icon': '⚾'},
+    'ㅓ': {'rom': 'eo', 'tip': '手向左收回來 (Uh...)', 'word': '어머니 (Eo-meo-ni / 母親)', 'icon': '👩'},
+    'ㅕ': {'rom': 'yeo', 'tip': '兩隻手向左收', 'word': '여우 (Yeo-u / 狐狸)', 'icon': '🦊'},
+    'ㅗ': {'rom': 'o', 'tip': '太陽升上海平線 (Oh!)', 'word': '오이 (O-i / 小黃瓜)', 'icon': '🥒'},
+    'ㅛ': {'rom': 'yo', 'tip': '兩隻手舉高高 (Yo!)', 'word': '요리 (Yo-ri / 料理)', 'icon': '🍳'},
+    'ㅜ': {'rom': 'u', 'tip': '太陽下山了 (Woo...)', 'word': '우유 (U-yu / 牛奶)', 'icon': '🥛'},
+    'ㅠ': {'rom': 'yu', 'tip': '兩條腿垂下來', 'word': '유리 (Yu-ri / 玻璃)', 'icon': '🪟'},
+    'ㅡ': {'rom': 'eu', 'tip': '平平的地面 (Eu)', 'word': '으르렁 (Eu-reu-reong / 咆哮)', 'icon': '🦁'},
+    'ㅣ': {'rom': 'i', 'tip': '一個人站直直 (Eee)', 'word': '이 (I / 牙齒)', 'icon': '🦷'},
+}
+
+consonants = {
+    'ㄱ': {'rom': 'g/k', 'tip': '像一把槍 (Gun)', 'word': '가방 (Ga-bang / 包包)', 'icon': '🎒'},
+    'ㄴ': {'rom': 'n', 'tip': '像鼻子 (Nose)', 'word': '나비 (Na-bi / 蝴蝶)', 'icon': '🦋'},
+    'ㄷ': {'rom': 'd/t', 'tip': '像一道門 (Door)', 'word': '다리 (Da-ri / 腿/橋)', 'icon': '🌉'},
+    'ㄹ': {'rom': 'r/l', 'tip': '像一條蛇在跑 (Run)', 'word': '라디오 (Ra-di-o / 收音機)', 'icon': '📻'},
+    'ㅁ': {'rom': 'm', 'tip': '像嘴巴 (Mouth)', 'word': '모자 (Mo-ja / 帽子)', 'icon': '🧢'},
+    'ㅂ': {'rom': 'b/p', 'tip': '像一個桶子 (Bucket)', 'word': '바나나 (Ba-na-na / 香蕉)', 'icon': '🍌'},
+    'ㅅ': {'rom': 's', 'tip': '像山峰 (Summit)', 'word': '사과 (Sa-gwa / 蘋果)', 'icon': '🍎'},
+    'ㅇ': {'rom': 'ng/silent', 'tip': '圓圓的球 (Zero)', 'word': '아이 (A-i / 小孩)', 'icon': '🧒'},
+    'ㅈ': {'rom': 'j', 'tip': '像一個人坐著', 'word': '자전거 (Ja-jeon-geo / 腳踏車)', 'icon': '🚲'},
+    'ㅎ': {'rom': 'h', 'tip': '戴著帽子的人 (Hat)', 'word': '하늘 (Ha-neul / 天空)', 'icon': '☁️'},
+}
+
+# --- 初始化 Session State (用於記分和測驗狀態) ---
+if 'score' not in st.session_state:
+    st.session_state.score = 0
+if 'quiz_letter' not in st.session_state:
+    st.session_state.quiz_letter = None
+if 'quiz_type' not in st.session_state:
+    st.session_state.quiz_type = None
+
+# --- 介面開始 ---
+st.title("🐰 韓文麻糬小教室")
+st.write("歡迎來到 Mochi 的韓文學習園地！請選擇你想做的事情：")
+
+tab1, tab2 = st.tabs(["📖 學習卡片", "🍓 麻糬測驗"])
+
+# === 頁籤 1: 學習卡片 ===
+with tab1:
+    st.subheader("點擊字母查看發音與口訣")
+    
+    col_v, col_c = st.columns(2)
+    
+    with col_v:
+        st.info("🌟 母音 (Vowels)")
+        selected_v = st.selectbox("選擇母音", list(vowels.keys()))
+        data = vowels[selected_v]
+        st.markdown(f"""
+        <div class="letter-card">
+            <div class="big-font">{selected_v}</div>
+            <h3>{data['rom']}</h3>
+            <p>💡 <b>記憶口訣：</b> {data['tip']}</p>
+            <hr>
+            <p>{data['icon']} <b>單字範例：</b> {data['word']}</p>
+        </div>
+        """, unsafe_allow_html=True)
+        
+    with col_c:
+        st.info("🧱 子音 (Consonants)")
+        selected_c = st.selectbox("選擇子音", list(consonants.keys()))
+        data_c = consonants[selected_c]
+        st.markdown(f"""
+        <div class="letter-card">
+            <div class="big-font">{selected_c}</div>
+            <h3>{data_c['rom']}</h3>
+            <p>💡 <b>記憶口訣：</b> {data_c['tip']}</p>
+            <hr>
+            <p>{data_c['icon']} <b>單字範例：</b> {data_c['word']}</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+# === 頁籤 2: 麻糬測驗 ===
+with tab2:
+    st.subheader("挑戰看看！幫 Mochi 收集草莓 🍓")
+    
+    # 顯示分數
+    st.metric(label="目前收集的草莓", value=f"{st.session_state.score} 🍓")
+    
+    # 產生新題目的按鈕
+    if st.button("✨ 出下一題", use_container_width=True):
+        type_choice = random.choice(['vowel', 'consonant'])
+        st.session_state.quiz_type = type_choice
+        if type_choice == 'vowel':
+            st.session_state.quiz_letter = random.choice(list(vowels.keys()))
+        else:
+            st.session_state.quiz_letter = random.choice(list(consonants.keys()))
+    
+    # 顯示題目與選項
+    if st.session_state.quiz_letter:
+        q_letter = st.session_state.quiz_letter
+        st.markdown(f"<div style='text-align:center; font-size: 80px;'>{q_letter}</div>", unsafe_allow_html=True)
+        st.write("這個字母的羅馬拼音是什麼？")
+        
+        # 準備選項 (1個正確 + 3個錯誤)
+        if st.session_state.quiz_type == 'vowel':
+            correct_ans = vowels[q_letter]['rom']
+            wrong_pool = [v['rom'] for k, v in vowels.items() if k != q_letter]
+        else:
+            correct_ans = consonants[q_letter]['rom']
+            wrong_pool = [v['rom'] for k, v in consonants.items() if k != q_letter]
+            
+        options = random.sample(wrong_pool, 3) + [correct_ans]
+        random.shuffle(options)
+        
+        # 建立 4 個按鈕作為選項
+        cols = st.columns(4)
+        for i, opt in enumerate(options):
+            if cols[i].button(opt, key=f"btn_{i}"):
+                if opt == correct_ans:
+                    st.success(f"答對了！ 🎉 是 {correct_ans}")
+                    st.session_state.score += 1
+                    st.balloons() # 放氣球特效
+                else:
+                    st.error(f"哎呀！答錯了，正確答案是 {correct_ans}")
+
+# 頁尾
+st.markdown("---")
+st.caption("Made with ❤️ by Gemini for Hangul Learners")
